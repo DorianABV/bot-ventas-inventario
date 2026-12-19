@@ -1,0 +1,21 @@
+{
+  "name": "vinos-control-interno",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bot de control interno de vinos con Google Sheets",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "demo": "node src/demo.cjs",
+    "preview": "node src/preview.cjs",
+    "start": "node src/local-bot.cjs",
+    "start:cloud": "node --env-file=.env src/gateway.cjs",
+    "test": "node --test test/*.test.cjs"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.2.1",
+    "pino": "9.14.0",
+    "qrcode": "1.5.4"
+  }
+}

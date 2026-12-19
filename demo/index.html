@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba del bot de vinos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f0eb;color:#243833;font:16px system-ui,sans-serif}main{max-width:620px;margin:auto;padding:24px 16px}.notice{font-size:14px;line-height:1.6;margin-bottom:18px}.phone{border:1px solid #d4ddd7;border-radius:22px;overflow:hidden;background:#eae3d8;box-shadow:0 16px 50px #20332a16}header{padding:18px 20px;background:#075e54;color:white;display:flex;justify-content:space-between;align-items:center}h1{font-size:19px;margin:0}header small{display:block;margin-top:3px;opacity:.85}select{font:inherit;max-width:130px;padding:7px;border-radius:9px;background:white;border:none}#chat{padding:20px;min-height:200px;max-height:520px;overflow-y:auto}.message{padding:14px 16px;background:white;border-radius:3px 14px 14px;line-height:1.5;white-space:pre-wrap;margin-bottom:12px;overflow-wrap:anywhere}.you{margin-left:55px;background:#d9fdd3;border-radius:14px 3px 14px 14px}.options{display:grid;gap:8px;margin-bottom:14px}button{background:white;color:#075e54;border:1px solid #bdd3ca;border-radius:10px;padding:13px;font:600 15px system-ui;cursor:pointer;text-align:left;min-height:46px}button:hover{background:#edf7f1}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cf8c2b;outline-offset:2px}form{padding:14px;display:flex;gap:8px;background:#f7f8f5}input{min-width:0;flex:1;padding:13px;border:1px solid #c9d4cd;border-radius:12px;font:inherit}form button{background:#075e54;color:white;border:none}.bottom{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.bottom button{font-size:13px;padding:10px}#stats{font-size:14px;margin-top:18px;line-height:1.7}a{color:#075e54}p{line-height:1.6}
+</style>
+<main>
+<div class="notice"><strong>Prueba local con botones.</strong> Usa el inventario inicial, pero las operaciones de esta pantalla son de prueba: no cambian Google Sheets y no envían WhatsApp. Al recargar, se reinicia.</div>
+<div class="phone"><header><div><h1>🍷 Bot de vinos</h1><small>Control de Alex y Sam</small></div><label>Vendedor <select id="seller" aria-label="Vendedor"></select></label></header><div id="chat" aria-live="polite"></div><form id="form"><input id="input" placeholder="Escribe cantidad o precio…" aria-label="Cantidad, precio o mensaje" autocomplete="off"><button>Enviar</button></form></div>
+<div class="bottom"><button id="menu">Volver al menú</button><button id="reset">Reiniciar prueba</button></div><div id="stats"></div>
+<p>Para una venta combinada: elige un vino, cantidad y precio; después pulsa <strong>Agregar otro vino</strong> antes de confirmar.</p>
+</main>
+<script src="/core.js"></script>
+<script>
+let data,sessions={},counter=0;
+const chat=document.querySelector('#chat'),sellerSelect=document.querySelector('#seller'),field=document.querySelector('#input');
+function bubble(text,user=false){const el=document.createElement('div');el.className='message'+(user?' you':'');el.textContent=text;chat.append(el);return el;}
+function refreshStats(){const b=Vinos.balances(data.products,data.movements),t=Vinos.financials(data.movements,data.finance);document.querySelector('#stats').textContent='Prueba: '+Object.values(b).reduce((sum,p)=>sum+p.stock,0)+' botellas · Ventas S/ '+t.revenue.toFixed(2)+' · Gastos S/ '+t.expenses.toFixed(2);}
+function send(input,label){
+  chat.querySelectorAll('.options').forEach(el=>el.remove());
+  if(label)bubble(label,true);
+  const seller=data.sellers[Number(sellerSelect.value)];
+  try{
+    const r=Vinos.step({...data,seller,now:Date.now(),eventId:'demo-'+(++counter)},sessions[seller.id],input);
+    sessions[seller.id]=r.session;
+    if(r.movements)data.movements.push(...r.movements);else if(r.movement)data.movements.push(r.movement);
+    if(r.product)data.products.push(r.product);
+    if(r.financeMovement)data.finance.push(r.financeMovement);
+    bubble(r.ui?.options?.length?r.ui.body:r.reply);
+    if(r.ui?.options?.length){
+      const ui=r.ui,area=document.createElement('div');area.className='options';
+      const paged=ui.options.length>10,page=paged?(ui.page||0):0;
+      const options=paged?ui.options.slice(page*8,page*8+8):ui.options;
+      for(const option of options){const btn=document.createElement('button');btn.textContent=option.title;btn.onclick=()=>send('choice:'+ui.token+':'+option.id,option.title);area.append(btn);}
+      for(const [delta,title] of [[-1,'← Anteriores'],[1,'Siguientes →']])if(paged&&(delta<0?page>0:(page+1)*8<ui.options.length)){const btn=document.createElement('button');btn.textContent=title;btn.onclick=()=>send('page:'+ui.token+':'+(page+delta));area.append(btn);}
+      chat.append(area);
+    }
+    refreshStats();chat.scrollTop=chat.scrollHeight;
+  }catch(error){bubble('No se registró: '+error.message);}
+}
+async function initialize(){data=await(await fetch('/seed')).json();sessions={};counter=0;chat.replaceChildren();sellerSelect.replaceChildren();data.sellers.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.name;sellerSelect.append(o);});send('hola');}
+document.querySelector('#form').onsubmit=e=>{e.preventDefault();const value=field.value.trim();if(value){send(value,value);field.value='';}};
+document.querySelector('#menu').onclick=()=>send('menu','Menú');document.querySelector('#reset').onclick=initialize;
+sellerSelect.onchange=()=>{chat.replaceChildren();send('menu');};initialize();
+</script>
+</html>

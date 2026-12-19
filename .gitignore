@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+data/
+node_modules/
+outputs/
+*.log
+*.sqlite*
+credentials*.json
+Conexion_*.gs

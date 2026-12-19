@@ -1,0 +1,44 @@
+{
+  "source": "Datos ficticios para demostración",
+  "currency": "PEN",
+  "proposedBotPhone": "15550000003",
+  "proposedBotBrand": "Tienda Ejemplo",
+  "boxSizeConfirmed": true,
+  "actualStockPurchase": 150,
+  "initialCollectionExpenses": 12,
+  "columns": [
+    "id",
+    "name",
+    "category",
+    "stock",
+    "sourceCost",
+    "sellBottle",
+    "buyBox",
+    "sellBox",
+    "ml"
+  ],
+  "rows": [
+    [
+      "DEMO-1",
+      "Vino de ejemplo",
+      "VINO",
+      12,
+      5,
+      12,
+      60,
+      120,
+      750
+    ],
+    [
+      "DEMO-2",
+      "Macerado de ejemplo",
+      "MACERADO",
+      12,
+      7.5,
+      20,
+      90,
+      190,
+      750
+    ]
+  ]
+}
